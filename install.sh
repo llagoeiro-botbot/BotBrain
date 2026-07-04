@@ -159,12 +159,14 @@ fi
 
 # Robot model selection page
 ROBOT_MODEL=$(dialog --title "Robot Model Selection" \
-                     --menu "\nSelect your robot model:" 15 70 5 \
+                     --menu "\nSelect your robot model:" 17 70 7 \
                      "go2" "Unitree Go2" \
                      "go2w" "Unitree Go2W" \
                      "g1" "Unitree G1" \
                      "g1-internal" "Unitree G1 Internal Jetson" \
                      "tita" "Tita" \
+                     "tb3" "TurtleBot 3 (simulation)" \
+                     "tb4" "TurtleBot 4 (simulation)" \
                      "other" "Custom Robot" \
                      3>&1 1>&2 2>&3)
 
@@ -193,6 +195,17 @@ if [ "$ROBOT_MODEL" = "other" ]; then
     echo "Custom robot model: $ROBOT_MODEL"
 fi
 
+# Simulation robots (TurtleBot 3 / TurtleBot 4): map to their *_sim interface
+# package (so {robot_model}_pkg resolves) and enable the simulation flag. In
+# simulation the description and cameras come from the simulator, so those
+# prompts are skipped below.
+SIMULATION="false"
+if [ "$ROBOT_MODEL" = "tb3" ] || [ "$ROBOT_MODEL" = "tb4" ]; then
+    ROBOT_MODEL="${ROBOT_MODEL}_sim"
+    SIMULATION="true"
+    echo "Simulation mode enabled (robot_model: $ROBOT_MODEL)"
+fi
+
 # If Tita robot is selected, prompt for namespace
 if [ "$ROBOT_MODEL" = "tita" ]; then
     TITA_NAMESPACE=$(dialog --title "Tita Namespace Configuration" \
@@ -218,21 +231,27 @@ if [ "$ROBOT_MODEL" = "g1-internal" ]; then
     ROBOT_MODEL="g1"
 fi
 
-# Description file type selection page
-DESCRIPTION_TYPE=$(dialog --title "Description File Type" \
-                          --menu "\nSelect the robot description file format:" 15 70 2 \
-                          "xacro" "Xacro (XML Macros for URDF)" \
-                          "urdf" "URDF (Unified Robot Description Format)" \
-                          3>&1 1>&2 2>&3)
+# Description file type selection page (skipped in simulation: the simulator
+# publishes /robot_description, so no local description is used).
+if [ "$SIMULATION" = "true" ]; then
+    DESCRIPTION_TYPE="urdf"
+    echo "Simulation mode: skipping description file type selection (using '$DESCRIPTION_TYPE')."
+else
+    DESCRIPTION_TYPE=$(dialog --title "Description File Type" \
+                              --menu "\nSelect the robot description file format:" 15 70 2 \
+                              "xacro" "Xacro (XML Macros for URDF)" \
+                              "urdf" "URDF (Unified Robot Description Format)" \
+                              3>&1 1>&2 2>&3)
 
-# Check if user cancelled
-if [ $? -ne 0 ]; then
-    clear
-    echo "Installation cancelled by user."
-    exit 1
+    # Check if user cancelled
+    if [ $? -ne 0 ]; then
+        clear
+        echo "Installation cancelled by user."
+        exit 1
+    fi
+
+    echo "Selected description file type: $DESCRIPTION_TYPE"
 fi
-
-echo "Selected description file type: $DESCRIPTION_TYPE"
 
 # Robot name configuration page
 dialog --title "Robot Name Configuration" \
@@ -466,6 +485,14 @@ EOF
     echo "Created .env file with placeholder credentials at $ENV_FILE"
 fi
 
+# Camera selection (skipped in simulation: the simulator provides the cameras
+# and the *_sim package's camera_config.yaml is already preset to d435i).
+if [ "$SIMULATION" = "true" ]; then
+    FRONT_CAMERA="d435i"; FRONT_SERIAL=""
+    REAR_CAMERA="d435i"; REAR_SERIAL=""
+    echo "Simulation mode: skipping camera selection (preset d435i front/back)."
+else
+
 # Front camera selection page
 FRONT_CAMERA=$(dialog --title "Front Camera Selection" \
                       --menu "\nSelect the front camera model:" 16 70 4 \
@@ -534,6 +561,8 @@ if [ "$REAR_CAMERA" != "none" ]; then
     echo "Rear camera serial number: $REAR_SERIAL"
 fi
 
+fi  # end camera selection (skipped in simulation)
+
 # Update camera_config.yaml in the selected robot package
 CAMERA_CONFIG_FILE="botbrain_ws/src/${ROBOT_MODEL}_pkg/config/camera_config.yaml"
 
@@ -584,6 +613,9 @@ if [ -f "$CONFIG_FILE" ]; then
     # Apply all sed replacements to the temporary file
     sed -i "s/robot_model: \".*\"/robot_model: \"$ROBOT_MODEL\"/" "${CONFIG_FILE}.tmp"
 
+    # Simulation flag (unquoted YAML boolean: true/false)
+    sed -i "s/^\(\s*simulation:\).*/\1 $SIMULATION/" "${CONFIG_FILE}.tmp"
+
     # If Tita was selected, also update the namespace
     if [ "$ROBOT_MODEL" = "tita" ] && [ -n "$TITA_NAMESPACE" ]; then
         sed -i "s/tita_namespace: \".*\"/tita_namespace: \"$TITA_NAMESPACE\"/" "${CONFIG_FILE}.tmp"
@@ -613,7 +645,7 @@ fi
 
 # Pre-installation confirmation
 dialog --title "Installation Confirmation" \
-       --yesno "\nConfiguration complete!\n\nYour BotBrain Workspace will be configured with:\n\n• Robot Model: $ROBOT_MODEL\n• Description Type: $DESCRIPTION_TYPE\n• Robot Name: ${ROBOT_NAME:-Not set}\n• Network Interface: $NETWORK_INTERFACE\n• Wi-Fi Interface: $WIFI_INTERFACE\n• Wi-Fi SSID: $WIFI_SSID\n• Front Camera: $FRONT_CAMERA\n• Rear Camera: $REAR_CAMERA\n\nThe installation will:\n\n1. Pull Docker images from docker-compose\n2. Set up and enable botbrain.service\n3. Set up and enable web_server.service\n4. Start builder services (builder_base, builder_yolo, web_server_builder)\n\nThis process may take several minutes.\n\nDo you want to continue with the installation?" 25 70
+       --yesno "\nConfiguration complete!\n\nYour BotBrain Workspace will be configured with:\n\n• Robot Model: $ROBOT_MODEL\n• Simulation: $SIMULATION\n• Description Type: $DESCRIPTION_TYPE\n• Robot Name: ${ROBOT_NAME:-Not set}\n• Network Interface: $NETWORK_INTERFACE\n• Wi-Fi Interface: $WIFI_INTERFACE\n• Wi-Fi SSID: $WIFI_SSID\n• Front Camera: $FRONT_CAMERA\n• Rear Camera: $REAR_CAMERA\n\nThe installation will:\n\n1. Pull Docker images from docker-compose\n2. Set up and enable botbrain.service\n3. Set up and enable web_server.service\n4. Start builder services (builder_base, builder_yolo, web_server_builder)\n\nThis process may take several minutes.\n\nDo you want to continue with the installation?" 25 70
 
 if [ $? -ne 0 ]; then
     clear
