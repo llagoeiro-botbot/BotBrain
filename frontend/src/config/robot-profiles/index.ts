@@ -2,12 +2,16 @@ import { RobotProfile, RobotProfileRegistry, RobotProfileId } from './types';
 import { Go2R1Profile } from './profiles/go2-r1';
 import { TitaR1Profile } from './profiles/tita-r1';
 import { G1R1Profile } from './profiles/g1-r1';
+import { Tb4R1Profile } from './profiles/tb4-r1';
+import { Tb3R1Profile } from './profiles/tb3-r1';
 
 // Registry of all available robot profiles
 export const robotProfiles: RobotProfileRegistry = {
   'Go2-R1': Go2R1Profile,
   'Tita-R1': TitaR1Profile,
   'G1-R1': G1R1Profile,
+  'TB4-R1': Tb4R1Profile,
+  'TB3-R1': Tb3R1Profile,
 };
 
 // Helper function to get a robot profile by ID

@@ -17,6 +17,7 @@ def generate_launch_description():
     
     robot_name = config['robot_name']
     robot_model = config['robot_model']
+    simulation = config.get('simulation', False)
     print(f"Robot name from config: {robot_name}")
 
     use_sim_time_arg = DeclareLaunchArgument(
@@ -86,11 +87,17 @@ def generate_launch_description():
         }.items()
     )
 
-    return LaunchDescription([
-        use_sim_time_arg,
-        description_launch,
+    launch_entities = [use_sim_time_arg]
+    # The simulator already publishes the description + TF, so only run
+    # bot_description (robot_state_publisher) for real robots.
+    if not simulation:
+        launch_entities.append(description_launch)
+        
+    launch_entities += [
         robot_interface_launch,
         twist_mux_launch,
         joystick_launch,
         rosbridge_launch,
-    ])
+    ]
+
+    return LaunchDescription(launch_entities)

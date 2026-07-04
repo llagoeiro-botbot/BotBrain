@@ -78,7 +78,11 @@ export default function useOdometry(useDummy: boolean = false): Odometry {
           } else {
             console.warn('Received malformed odometry message:', msg);
           }
-        }
+        },
+        // Subscribe WITHOUT cbor: Odometry carries float64[36] covariance
+        // arrays that the roslibjs CBOR decoder drops, so no message is ever
+        // delivered. Plain JSON works (small message).
+        'none'
       );
 
       // Cleanup: unsubscribe from the topic when the component is unmounted or the connection changes

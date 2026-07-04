@@ -140,6 +140,11 @@ bool GraphNode::parse_nodes(const nlohmann::json& doc, std::vector<NodeProfile>&
             }
         }
 
+        if(item.contains("hardware_only") && item["hardware_only"].is_boolean())
+        {
+            np.hardware_only = item["hardware_only"].get<bool>();
+        }
+
         nodes.push_back(std::move(np));
     }
 

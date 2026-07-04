@@ -25,7 +25,10 @@ def generate_launch_description():
         config = yaml.safe_load(f)['robot_configuration']
     robot_name = config['robot_name']
     prefix = robot_name + '/' if robot_name != '' else ''
-    
+    # Use sim time in simulation so TF lookups (map->base_link) match the
+    # sim-time stamps on the transforms; otherwise "extrapolation into the past".
+    use_sim_time = config.get('simulation', False)
+
     # Create the node
     map_odom_node = LifecycleNode(
         package='bot_localization',
@@ -34,9 +37,10 @@ def generate_launch_description():
         namespace=robot_name,
         output='screen',
         parameters=[{
-            "prefix": prefix
+            "prefix": prefix,
+            "use_sim_time": use_sim_time
         }]
-    )    
+    )
     return LaunchDescription([
         map_odom_node,
     ]) 

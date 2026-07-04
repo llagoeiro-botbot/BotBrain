@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRobotConnection } from '@/contexts/RobotConnectionContext';
-import { ROSTopicFactory } from '@/utils/ros/topics-and-services';
+import { ROSTopicFactory, getRosTopic } from '@/utils/ros/topics-and-services';
 import { Odometry } from '@/interfaces/ros/Odometry';
 import { formatDecimal } from '@/utils/ros/roslib-utils';
 
@@ -55,8 +55,9 @@ export default function useRobotSpeed(useDummy: boolean = false): {
                   formatDecimal(totalSpeed, 1)
                 );
                 setSpeed(formattedSpeed);
-              }
-            }
+              } 
+            },
+            'none'
           );
 
           odomTopicRef.current = odomTopic;

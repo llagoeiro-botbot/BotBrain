@@ -1,0 +1,30 @@
+# Simulated TurtleBot4 camera config. `type` only needs to be non-empty here: in
+# simulation no RealSense driver is launched (the tb4_sim camera bridge provides
+# the streams), but several packages count cameras by a non-empty `type`:
+# rtabmap.launch.py uses it to pick the double-camera RTAB-Map, and nav2 enables
+# the back-camera obstacle layer. Keep both set so the sim runs with 2 cameras.
+camera_configuration:
+  front:
+    type: "d435i"
+    serial_number: ""
+    parent_frame: "botbrain_base"
+    child_frame: "front_camera_link"
+    tf:
+      x: 0.08
+      y: 0.0175
+      z: 0.043
+      roll: 0
+      pitch: 0
+      yaw: 0
+  back:
+    type: "d435i"
+    serial_number: ""
+    parent_frame: "botbrain_base"
+    child_frame: "back_camera_link"
+    tf:
+      x: -0.08
+      y: -0.0175
+      z: 0.043
+      roll: 0
+      pitch: 0
+      yaw: 3.14159

@@ -55,6 +55,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}
   "srv/ArmCmd.srv"
   "msg/Names.msg"
   "msg/MotorTemperature.msg"
+  "msg/RobotModeCommand.msg"
   DEPENDENCIES std_msgs
 )
 

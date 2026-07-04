@@ -4,8 +4,14 @@
     <General>
       <Interfaces>
         <NetworkInterface name="lo" priority="100" multicast="true" />
-        <NetworkInterface name="eno1" priority="10" multicast="true" />
+        <NetworkInterface name="enP8p1s0" priority="10" multicast="true" />
       </Interfaces>
     </General>
+    <Internal>
+      <SocketReceiveBufferSize min="10MB"/>
+      <!-- buffers de remontagem maiores p/ samples grandes e fragmentados -->
+      <DefragUnreliableMaxSamples>50</DefragUnreliableMaxSamples>
+      <DefragReliableMaxSamples>50</DefragReliableMaxSamples>
+    </Internal>
   </Domain>
 </CycloneDDS>

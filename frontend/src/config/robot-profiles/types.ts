@@ -85,7 +85,7 @@ export interface RobotProfile {
   hiddenActions?: string[];
 }
 
-export type RobotProfileId = 'go2-r1' | 'tita-r1' | 'g1-r1';
+export type RobotProfileId = 'go2-r1' | 'tita-r1' | 'g1-r1' | 'tb4-r1' | 'tb3-r1';
 
 export interface RobotProfileRegistry {
   [key: string]: RobotProfile;

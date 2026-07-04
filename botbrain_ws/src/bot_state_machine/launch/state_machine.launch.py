@@ -21,6 +21,10 @@ def generate_launch_description():
         config = yaml.safe_load(f)['robot_configuration']
     robot_name = config['robot_name']
     prefix = robot_name + '/' if robot_name != '' else ''
+    # In simulation there is no RealSense camera hardware, so the state machine
+    # must not try to manage the camera-class nodes (front_camera, back_camera,
+    # realsense_compressed_node) - they are filtered out of the graph.
+    simulation = config.get('simulation', False)
 
     nodes_config = os.path.join(
         get_package_share_directory('bot_state_machine'),
@@ -33,7 +37,7 @@ def generate_launch_description():
             name='state_machine',
             namespace=prefix,
             output='screen',
-            parameters=[{'nodes_json_path': nodes_config}]
+            parameters=[{'nodes_json_path': nodes_config, 'simulation': simulation}]
     )
 
     configure_state_machine = RegisterEventHandler(

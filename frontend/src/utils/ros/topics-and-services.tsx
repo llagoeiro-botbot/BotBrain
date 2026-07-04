@@ -115,13 +115,14 @@ export class ROSTopicFactory extends ROSBase {
   }
 
   private createTopic = (
-    topicName: keyof typeof topicsMessages
+    topicName: keyof typeof topicsMessages,
+    compression: 'cbor' | 'png' | 'none' = 'cbor'
   ): ROSLIB.Topic<unknown> => {
     return new ROSLIB.Topic({
       ros: this.ros,
       name: getRosTopic(topicName, this.isDummy),
       messageType: getRosMsgType(TopicMsgType[topicName]),
-      compression: 'cbor',
+      compression,
       throttle_rate: 0,
       queue_size: 1,
     });
@@ -137,9 +138,10 @@ export class ROSTopicFactory extends ROSBase {
    */
   public createAndSubscribeTopic = <T,>(
     topicKey: keyof typeof topicsMessages,
-    callback: (msg: T) => void
+    callback: (msg: T) => void,
+    compression: 'cbor' | 'png' | 'none' = 'cbor'
   ): ROSLIB.Topic<unknown> => {
-    const topic = this.createTopic(topicKey);
+    const topic = this.createTopic(topicKey, compression);
 
     topic.subscribe((msg: unknown) => {
       callback(msg as T);

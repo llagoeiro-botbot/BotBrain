@@ -14,6 +14,9 @@ def generate_launch_description():
         config = yaml.safe_load(f)['robot_configuration']
     robot_name = config['robot_name']
     prefix = robot_name + '/' if robot_name != '' else ''
+    # In simulation the messages carry sim time (/clock), so every node here must
+    # use sim time too 
+    use_sim_time = config.get('simulation', False)
 
     database_path_arg = DeclareLaunchArgument(
         'database_path',
@@ -31,7 +34,8 @@ def generate_launch_description():
         parameters=[{
             "approx_sync": True,
             'approx_sync_max_interval': 0.1,
-            'queue_size': 10
+            'queue_size': 10,
+            'use_sim_time': use_sim_time
         }],
         remappings=[
             # Remap to the namespaced topics from a realsense2_camera_node named 'd455'
@@ -54,7 +58,8 @@ def generate_launch_description():
         parameters=[{
             "approx_sync": True,
             'approx_sync_max_interval': 0.1,
-            'queue_size': 10
+            'queue_size': 10,
+            'use_sim_time': use_sim_time
         }],
         remappings=[
             # Remap to the namespaced topics from a realsense2_camera_node named 'd435i'
@@ -84,7 +89,7 @@ def generate_launch_description():
             "approx_sync": True,
             'approx_sync_max_interval': 0.1,
             'sync_queue_size': 10,
-            'use_sim_time': False,
+            'use_sim_time': use_sim_time,
             'Rtabmap/DetectionRate': '1.0', 
             'Reg/Force3DoF': 'true',
             'Grid/RayTracing': 'true',
@@ -101,6 +106,7 @@ def generate_launch_description():
             'Mem/InitWMWithAllNodes': 'True',
             'Mem/DepthAsMask': 'False',
             'Vis/MaxFeatures': '500',
+            'RGBD/OptimizeMaxError': '2.0',   # default 3.0;
         }],
         remappings=[
             # Subscribe to the synchronized topics from the nodes above

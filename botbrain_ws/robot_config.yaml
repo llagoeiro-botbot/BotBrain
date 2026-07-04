@@ -2,6 +2,7 @@ robot_configuration:
   robot_name: ""
   robot_model: ""
   description_file_type: ""
+  simulation: 
   network_interface: ""
   tita_namespace: ""
   openai_api_key: ""

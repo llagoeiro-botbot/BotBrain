@@ -37,7 +37,10 @@ export default function useJointState(useDummy: boolean = false): JointState {
       (msg) => {
         // Use functional state update to ensure we're always working with latest state
         setJointState(msg);
-      }
+      },
+      // Subscribe WITHOUT cbor: JointState carries float64[] position/velocity/
+      // effort arrays that the roslibjs CBOR decoder drops (no callback fires).
+      'none'
     );
 
     // Cleanup: desinscreve do tópico quando o componente é desmontado ou a conexão muda

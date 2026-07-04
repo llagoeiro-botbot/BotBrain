@@ -25,8 +25,9 @@ export default function RobotData() {
     'flex-1 min-w-[45%] max-w-full p-3 md:p-4 outline outline-1 outline-gray-200 dark:outline-black rounded-default-border flex flex-col items-center justify-center';
 
   useEffect(() => {
-    // console.log('render robot-data.tsx');
-  }, [battery, speed]);
+    // eslint-disable-next-line no-console
+    console.log('[RobotData] gauge values -> speed:', speed, 'maxSpeed:', maxSpeed);
+  }, [battery, speed, maxSpeed]);
 
   return (
     <Container

@@ -1,5 +1,6 @@
 #include "lifecycle_manager.hpp"
-#include "state_controller.hpp" 
+#include "state_controller.hpp"
+#include <algorithm>
 
 LifecycleManager::LifecycleManager() : 
     LifecycleNode("state_machine_node", 
@@ -224,7 +225,23 @@ bool LifecycleManager::load_parameters()
     {
         print_error("Failed to load node graph from JSON: " + json_path);
         return false;
-    } 
+    }
+
+    // In simulation, drop nodes flagged as hardware-only (e.g. the RealSense
+    // driver nodes front_camera/back_camera) so the state machine does not block
+    // trying to configure/activate nodes that are not launched. Software nodes
+    // such as realsense_compressed_node keep running (fed by the sim instead).
+    bool simulation = false;
+    this->get_parameter("simulation", simulation);
+    if (simulation)
+    {
+        const auto before = nodes.size();
+        nodes.erase(std::remove_if(nodes.begin(), nodes.end(),
+                        [](const NodeProfile& n){ return n.hardware_only; }),
+                    nodes.end());
+        print_info("Simulation mode: removed " + std::to_string(before - nodes.size()) +
+                   " hardware-only node(s) from the graph.");
+    }
 
     nodes_ = std::move(nodes);
     return true;

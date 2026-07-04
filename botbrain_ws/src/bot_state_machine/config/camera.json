@@ -6,7 +6,8 @@
       "classe": "camera",
       "order": 1,
       "description": "",
-      "dependencies": []
+      "dependencies": [],
+      "hardware_only": true
     },
     {
       "name": "back_camera",
@@ -14,7 +15,8 @@
       "classe": "camera",
       "order": 2,
       "description": "",
-      "dependencies": []
+      "dependencies": [],
+      "hardware_only": true
     },
       {
       "name": "realsense_compressed_node",

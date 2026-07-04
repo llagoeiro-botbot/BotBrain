@@ -6,7 +6,8 @@
       "classe": "ia_stack",
       "order": 1,
       "description": "Runs YOLO object detection for the AI stack",
-      "dependencies": []
+      "dependencies": [],
+      "hardware_only": true
     },
     {
       "name": "rosa_service_node",

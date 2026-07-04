@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 // import { Maximize, Minimize } from 'lucide-react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
+import { MTLLoader } from 'three/examples/jsm/loaders/MTLLoader.js';
 import { LaserScan } from '@/interfaces/ros/LaserScan';
 import URDFLoader, { URDFRobot } from 'urdf-loader';
 import useLaserScan from '@/hooks/ros/useLaserScan';
@@ -319,7 +321,44 @@ const createROS3D = () => {
 
       loadURDFRobotModel(robotType?: string) {
         const loader = new URDFLoader();
-        
+
+        // urdf-loader's defaultMeshLoader only handles .stl and .dae. The TB4
+        // model includes an .obj part (botbrain), so route .obj through
+        // OBJLoader (+ MTLLoader for its material colors) and delegate the rest.
+        loader.loadMeshCb = (path, manager, done) => {
+          if (/\.obj$/i.test(path)) {
+            const dir = path.slice(0, path.lastIndexOf('/') + 1);
+            const objFile = path.slice(path.lastIndexOf('/') + 1);
+            const loadObj = (materials?: any) => {
+              const objLoader = new OBJLoader(manager);
+              if (materials) {
+                materials.preload();
+                objLoader.setMaterials(materials);
+              }
+              objLoader.setPath(dir);
+              objLoader.load(
+                objFile,
+                (obj) => done(obj),
+                undefined,
+                // On failure, hand back an empty object so the loader can
+                // continue (the type requires a non-null Object3D).
+                (err) => done(new THREE.Object3D(), err as unknown as Error)
+              );
+            };
+            const mtlLoader = new MTLLoader(manager);
+            mtlLoader.setPath(dir);
+            // Load material colors; fall back to geometry-only if the .mtl fails.
+            mtlLoader.load(
+              objFile.replace(/\.obj$/i, '.mtl'),
+              (materials) => loadObj(materials),
+              undefined,
+              () => loadObj()
+            );
+          } else {
+            loader.defaultMeshLoader(path, manager, done);
+          }
+        };
+
         // Get the robot model from parameter or default
         const robotModel = robotType || this.robotType || 'Go2-R1';
         let baseURL = '/robot-models/go2/';
@@ -335,6 +374,12 @@ const createROS3D = () => {
         } else if (robotModel === 'G1-R1' || robotModel === 'unitree-g1') {
           baseURL = '/robot-models/g1/';
           urdfFile = 'robot.urdf';
+        } else if (robotModel === 'TB4-R1' || robotModel === 'turtlebot4') {
+          baseURL = '/robot-models/tb4/';
+          urdfFile = 'tb4_with_botbrain.urdf';
+        } else if (robotModel === 'TB3-R1' || robotModel === 'turtlebot3') {
+          baseURL = '/robot-models/tb3/';
+          urdfFile = 'tb3_with_botbrain.urdf';
         }
 
         // Set the base path for mesh loading

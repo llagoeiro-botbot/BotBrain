@@ -81,8 +81,9 @@ struct NodeProfile
     NodeClasse classe{NodeClasse::CORE};
     int order{0};
     ClassePriority priority{ClassePriority::TERMINAL};
-    std::vector<std::string> dependencies; 
+    std::vector<std::string> dependencies;
     std::vector<std::string> dependents_of;
+    bool hardware_only{false};  // node exists only on real hardware; dropped in simulation
 };
 
 // Event queued by the lifecycle manager when a node changes state unexpectedly.

@@ -59,11 +59,68 @@ def generate_launch_description():
     robot_model = _raw_robot['robot_model']
 
     prefix = robot_name + '/' if robot_name != '' else ''
-    
+
+    # In simulation there is no RealSense hardware: the go2_sim camera bridge
+    # already publishes the camera streams under the RealSense-style names
+    # (front_camera/color/image_raw, front_camera/depth/image_rect_raw, ...). So
+    # we skip the camera drivers and static TFs, and launch only the nodes that
+    # still apply: the depthimage_to_laserscan scans nav2 consumes and the
+    # compressed republisher the frontend shows (it reads the bridged color
+    # images, no topic change needed - it is a lifecycle node activated by
+    # bot_state_machine, which keeps it in simulation).
+    simulation = _raw_robot.get('simulation', False)
+    if simulation:
+        return LaunchDescription([
+            Node(
+                package='depthimage_to_laserscan',
+                executable='depthimage_to_laserscan_node',
+                namespace=robot_name,
+                name='depthimage_to_laserscan_front',
+                remappings=[
+                    ('depth', 'front_camera/depth/image_rect_raw'),
+                    ('depth_camera_info', 'front_camera/depth/camera_info'),
+                    ('scan', 'front_camera/scan'),
+                ],
+                parameters=[{
+                    'range_max': 5.0,
+                    'range_min': 0.3,
+                    'scan_height': 3,
+                    'output_frame': f'{prefix}front_camera_link',
+                    'use_sim_time': True,
+                }],
+            ),
+            Node(
+                package='depthimage_to_laserscan',
+                executable='depthimage_to_laserscan_node',
+                namespace=robot_name,
+                name='depthimage_to_laserscan_back',
+                remappings=[
+                    ('depth', 'back_camera/depth/image_rect_raw'),
+                    ('depth_camera_info', 'back_camera/depth/camera_info'),
+                    ('scan', 'back_camera/scan'),
+                ],
+                parameters=[{
+                    'range_max': 5.0,
+                    'range_min': 0.3,
+                    'scan_height': 10,
+                    'output_frame': f'{prefix}back_camera_link',
+                    'use_sim_time': True,
+                }],
+            ),
+            LifecycleNode(
+                package='bot_localization',
+                executable='compressed_realsense.py',
+                name='realsense_compressed_node',
+                namespace=robot_name,
+                output='screen',
+                parameters=[{'use_sim_time': True}],
+            ),
+        ])
+
     camera_cfg_file = os.path.join(
         get_package_share_directory(f"{robot_model}_pkg"),
         "config",
-        "camera_config.yaml",    
+        "camera_config.yaml",
     )
 
     with open(camera_cfg_file, "r") as f:
